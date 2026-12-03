@@ -6,15 +6,19 @@ Objetivo, construir un estándar de monorepo orientado a una capacidad de negoci
 
 - [Propósito y alcance](#Propósito-y-alcance)
 - [Scaffolding](#Scaffolding)
+- [Microfrontend Scaffolding](#Microfrontend-Scaffolding)
 - [Naming Convention](#Naming-Convention)
 - [Package Boundaries](#Package-Boundaries)
 - [Domain Layer](#Domain-Layer)
 - [Application Layer](#Application-Layer)
 - [Data Layer](#Data-Layer)
 - [Presentation Layer](#Presentation-Layer)
+- [Sandbox](#sandbox)
 - [Dependency Rules](#Dependency-Rules)
 - [Public API](#Public-API)
+- [Factory](#factory)
 - [Workspace Configuration](#Workspace-Configuration)
+- [Ejemplo practico](#Ejemplo-practico)
 
 ## Propósito y alcance
 
@@ -30,26 +34,17 @@ Dentro del monorepo
 - Casos de uso
 - Acceso a datos
 - Microfrontends Web y Mobile
+- Sandbox para pruebas de integración de los microfrontends
 - Pruebas y configuración propia
 
 Fuera del monorepo
 
-- Shell Web y Mobile
+- Shells Web y Mobile de producción
 - Networking transversal
 - Design System corporativo
 - Autenticación global
 - Infraestructura transversal
 - Otras capacidades de negocio
-
-### Principios arquitectónicos
-
-- Business First: la capacidad de negocio define la identidad del monorepo.
-- Platform Agnostic: la lógica de negocio es independiente de la plataforma.
-- Single Implementation: una única implementación de la lógica de negocio.
-- Presentation Isolation: Web y Mobile son mecanismos de presentación independientes.
-- Functional Boundary: el monorepo se limita a su propia capacidad de negocio.
-- Autonomy: cada monorepo constituye una unidad arquitectónica autónoma.
-
 
 ## Scaffolding
 
@@ -64,9 +59,10 @@ Establecer una estructura de directorios que represente explícitamente la capac
 ├── packages/
 │   ├── domain/ # Paquete
 │   ├── application/ # Paquete
-│   └── data/ # Paquete
-│   └── composition/ # Paquete
+│   ├── data/ # Paquete
+│   └── factory/ # Paquete
 │
+├── sandbox/ # Shell para pruebas de integración
 ├── package.json
 ├── pnpm-workspace.yaml
 ├── pnpm-lock.yaml
@@ -74,9 +70,9 @@ Establecer una estructura de directorios que represente explícitamente la capac
 └── README.md
 ```
 
-### Composición del monorepo
+### Paquetes del monorepo
 
-El monorepo estará compuesto por 5 paquetes de workspace, distribuidos en dos categorías:
+El monorepo estará compuesto por 6 paquetes de workspace, distribuidos en dos categorías:
 
 | Paquete     | Tipo        | Responsabilidad                    |
 |-------------|-------------|------------------------------------|
@@ -85,8 +81,52 @@ El monorepo estará compuesto por 5 paquetes de workspace, distribuidos en dos c
 | domain      | Library     | Modelos y reglas de negocio.       |
 | application | Library     | Casos de uso y orquestación.       |
 | data        | Library     | Implementación del acceso a datos. |
+| factory     | Library     | Ensamblaje de dependencias.        |
 
-Cada paquete tendrá su propio package.json, identidad, dependencias y responsabilidades.El package.json raíz será responsable de la gestión del monorepo y no se contabilizará como uno de los cinco paquetes funcionales.
+Cada paquete tendrá su propio package.json, identidad, dependencias y responsabilidades. El package.json raíz será responsable de la gestión del monorepo y no se contabilizará entre los seis paquetes del workspace.
+
+## Microfrontend Scaffolding
+
+Los microfrontends son responsables exclusivamente de la presentación. Su estructura interna se organiza por funcionalidades (Feature-based Architecture), independientemente de la tecnología utilizada.
+
+```code
+microfrontends/
+└── web/
+    ├── .../
+    │   ├── bootstrap/
+    │   ├── navigation/
+    │   ├── features/
+    │   │   ├── feature-a/
+    │   │   │   ├── views/
+    │   │   │   ├── components/
+    │   │   │   ├── models/
+    │   │   │   └── state/
+    │   ├── shared/
+    │   │   ├── components/
+    │   │   ├── models/
+    │   │   ├── formatters/
+    │   │   └── state/
+    │   ├── assets/
+    │   └── styles/
+    ├── package.json
+    └── tsconfig.json
+```
+
+### Responsabilidades
+
+| Directorio    | Responsabilidad                                                       |
+|---------------|-----------------------------------------------------------------------|
+| `bootstrap/`  | Inicialización de los casos de uso mediante Factory.                  |
+| `navigation/` | Definición de rutas y navegación interna del microfrontend.           |
+| `features/`   | Funcionalidades de presentación independientes y encapsuladas.        |
+| `shared/`     | Elementos de presentación reutilizados entre features.                |
+| `views/`      | Pantallas o vistas de una funcionalidad.                              |
+| `components/` | Componentes visuales locales o compartidos, según su ubicación.       |
+| `models/`     | Modelos específicos de presentación.                                  |
+| `state/`      | Gestión del estado de presentación local o compartido.                |
+| `formatters/` | Formateo de información para su visualización.                        |
+| `assets/`     | Recursos estáticos del microfrontend.                                 |
+| `styles/`     | Estilos generales del microfrontend.                                  |
 
 ## Naming Convention
 
@@ -111,6 +151,7 @@ Establecer una nomenclatura consistente y semántica que permita identificar la 
 | packages/domain       | @accounts/domain      |
 | packages/application  | @accounts/application |
 | packages/data         | @accounts/data        |
+| packages/factory      | @accounts/factory     |
 
 
 ### Anatomía del nombre
@@ -136,6 +177,7 @@ Cada paquete constituye una unidad arquitectónica independiente con una respons
 | @accounts/domain      | Entidades, modelos y reglas de negocio.                | Frameworks, presentación y acceso a datos.  |
 | @accounts/application | Casos de uso, orquestación y contratos de aplicación.  | HTTP, persistencia y presentación.          |
 | @accounts/data        | Repositorios, fuentes de datos, DTOs, mappers y caché. | Reglas de negocio y networking transversal. |
+| @accounts/factory     | Construcción de casos de uso con sus dependencias.     | Reglas de negocio y presentación.           |
 | @accounts/mfe-web     | Presentación y comportamiento específico de Web.       | Lógica de negocio y acceso directo a datos. |
 | @accounts/mfe-mobile  | Presentación y comportamiento específico de Mobile.    | Lógica de negocio y acceso directo a datos. |
 
@@ -220,7 +262,11 @@ microfrontends/
     ├── package.json
     └── tsconfig.json
 
-Los microfrontends consumirán las funcionalidades de negocio mediante la capa de aplicación y no tendrán dependencias entre sí.
+Los microfrontends consumirán los casos de uso de Application y obtendrán sus instancias a través de Factory. Los microfrontends no tendrán dependencias entre sí.
+
+## Sandbox
+
+El directorio `sandbox/` alojará una shell de prueba para cargar y ejecutar los microfrontends Web y Mobile en un entorno local. Allí se podrá verificar que cada microfrontend se inicialice correctamente y que sus flujos funcionen dentro de la shell.
 
 ## Dependency Rules
 
@@ -235,10 +281,15 @@ flowchart TD
     Application["@accounts/application"]
     Domain["@accounts/domain"]
     Data["@accounts/data"]
+    Factory["@accounts/factory"]
     Networking["Networking Cross"]
 
     Web --> Application
     Mobile --> Application
+    Web --> Factory
+    Mobile --> Factory
+    Factory --> Application
+    Factory --> Data
     Application --> Domain
     Data --> Application
     Data --> Domain
@@ -250,13 +301,14 @@ flowchart TD
 
 Las flechas continuas representan dependencias permitidas. Las flechas discontinuas representan dependencias restringidas.
 
-| Desde / Hacia | Domain | Application | Data | Web | Mobile |
-|---------------|--------|-------------|------|-----|--------|
-| Domain        | —      | ❌          | ❌    | ❌  | ❌     |
-| Application   | ✅     | —           | ❌    | ❌  | ❌     |
-| Data          | ✅     | ✅          | —     | ❌  | ❌     |
-| Web           | ⚠️     | ✅          | ⚠️    | —   | ❌     |
-| Mobile        | ⚠️     | ✅          | ⚠️    | ❌  | —      |
+| Desde / Hacia | Domain | Application | Data | Factory | Web | Mobile |
+|---------------|--------|-------------|------|---------|-----|--------|
+| Domain        | —      | ❌          | ❌   | ❌      | ❌  | ❌     |
+| Application   | ✅     | —           | ❌   | ❌      | ❌  | ❌     |
+| Data          | ✅     | ✅          | —    | ❌      | ❌  | ❌     |
+| Factory       | ❌     | ✅          | ✅   | —       | ❌  | ❌     |
+| Web           | ⚠️     | ✅          | ⚠️   | ✅      | —   | ❌     |
+| Mobile        | ⚠️     | ✅          | ⚠️   | ✅      | ❌  | —      |
 
 - ✅ Permitida.
 - ❌ Prohibida.
@@ -278,7 +330,7 @@ Las flechas continuas representan dependencias permitidas. Las flechas discontin
 1. Domain no depende de ninguna otra capa del monorepo.
 2. Application no depende de implementaciones de Data.
 3. Data implementa los contratos definidos por las capas internas.
-4. Los microfrontends consumen las funcionalidades de negocio mediante Application.
+4. Los microfrontends consumen los casos de uso de Application y obtienen sus instancias a través de Factory, que conecta Application con las implementaciones de Data.
 5. Los microfrontends no dependen entre sí.
 6. Todas las dependencias deben declararse explícitamente en el `package.json` correspondiente.
 7. El consumo entre paquetes se realiza mediante sus APIs públicas.
@@ -304,7 +356,8 @@ controlada y consistente con su responsabilidad arquitectónica.
 |---|---|---|
 | `@accounts/domain` | Entidades, Value Objects y contratos de dominio necesarios | Reglas y componentes internos |
 | `@accounts/application` | Casos de uso, contratos y modelos de entrada y salida | Detalles de orquestación |
-| `@accounts/data` | Implementaciones y factories necesarias para la composición | DTOs, mappers y data sources |
+| `@accounts/data` | Implementaciones y funciones de creación que utiliza Factory | DTOs, mappers y data sources |
+| `@accounts/factory` | Funciones que construyen los casos de uso, como `createAccounts` | Detalles del ensamblaje |
 | `@accounts/mfe-web` | Puntos de integración con la Shell Web | Componentes y estado de presentación |
 | `@accounts/mfe-mobile` | Puntos de integración con la Shell Mobile | Componentes y estado de presentación |
 
@@ -373,14 +426,14 @@ pero no su estructura interna.
 4. Se prohíben las importaciones relativas entre paquetes.
 5. Solo se exportarán componentes necesarios para otros consumidores.
 6. Los detalles internos permanecerán encapsulados.
-7. Data expondrá únicamente los componentes necesarios para
-   el ensamblaje de dependencias.
+7. Data expondrá únicamente los componentes que Factory necesita para
+   ensamblar dependencias.
 8. La API pública deberá respetar las reglas de dependencia
    establecidas en la etapa 09.
 
-## Composition Root
+## Factory
 
-El problema que resuelve Composition Root no es de negocio, sino de construcción de dependencias.
+El paquete `@accounts/factory` conecta los casos de uso de Application con las implementaciones de Data.
 
 
 Tenemos un caso de uso en Application
@@ -401,7 +454,7 @@ Tenemos una implementación en Data
 
 ```typescript
 class RemoteAccountRepository implements AccountRepository {
-  constructor(private httpClient: HttpClient) {}
+  constructor() {}
 
   // Implementación de findAll()
 }
@@ -412,15 +465,15 @@ Hasta aquí, todo respeta nuestras reglas arquitectónicas.
 Pero alguien necesita conectar ambas clases:
 
 ```typescript
-const repository = new RemoteAccountRepository(httpClient);
+const repository = new RemoteAccountRepository();
 const getAccounts = new GetAccounts(repository);
 ```
 
-`Composition` Simplemente conecta las piezas.
+La función `createAccounts` encapsula el ensamblaje.
 
 ```typescript
-export function createAccounts(httpClient: HttpClient) {
-  const repository = new RemoteAccountRepository(httpClient);
+export function createUseCases() {
+  const repository = new RemoteAccountRepository();
 
   return {
     getAccounts: new GetAccounts(repository)
@@ -428,27 +481,30 @@ export function createAccounts(httpClient: HttpClient) {
 }
 ```
 
-`web o mobile` lo usarian:
+Web y Mobile usan la factory de la siguiente manera.
 
 ```typescript
-import { createAccounts } from '@accounts/composition';
+import { createUseCases } from '@accounts/factory';
 
-const accounts = createAccounts(httpClient);
+const usecases = createUseCases();
 
-accounts.getAccounts.execute();
+usecases.getAccounts.execute();
 ```
 
-el scaffolding quedaria:
+El paquete Factory se ubica en `packages/factory`.
 
+```text
 accounts/
 ├── microfrontends/
 │   ├── web/
 │   └── mobile/
-└── packages/
-    ├── domain/
-    ├── application/
-    ├── data/
-    └── composition/
+├── packages/
+│   ├── domain/
+│   ├── application/
+│   ├── data/
+│   └── factory/
+└── sandbox/
+```
 
 ## Workspace Configuration
 
@@ -462,8 +518,9 @@ packages:
   - 'packages/*'
 ```
 
-Con esta configuración, pnpm reconoce los seis proyectos:
+Con esta configuración, pnpm reconoce los seis proyectos definidos en `microfrontends/` y `packages/`.
 
+```text
 accounts/
 ├── microfrontends/
 │   ├── web/
@@ -472,24 +529,610 @@ accounts/
 │   ├── domain/
 │   ├── application/
 │   ├── data/
-│   └── composition/
+│   └── factory/
+├── sandbox/
 ├── package.json
 ├── pnpm-workspace.yaml
 └── pnpm-lock.yaml
+```
 
 ### Dependencias internas
 
 Los paquetes locales se referencian mediante el protocolo workspace:*.
 
-Por ejemplo, packages/composition/package.json:
+El archivo `packages/factory/package.json` declara las dependencias de Factory.
 
 ```json
 {
-  "name": "@accounts/composition",
+  "name": "@accounts/factory",
   "private": true,
   "dependencies": {
     "@accounts/application": "workspace:*",
     "@accounts/data": "workspace:*"
   }
 }
+```
+
+## Ejemplo practico
+
+Vamos a implementar una capacidad de negocio completa que permita registrar y listar cuentas favoritas desde una misma vista, compartiendo toda la funcionalidad entre Angular y React Native.
+
+Reglas de negocio
+
+- El nombre del favorito es obligatorio.
+- El número de cuenta debe ser válido.
+- No se puede registrar dos veces la misma cuenta.
+- Se permite un máximo de 10 favoritos por usuario.
+
+Casos de uso
+
+| Use Case         | Responsabilidad                      |
+|------------------|--------------------------------------|
+| GetFavorites     | Consultar los favoritos registrados. |
+| RegisterFavorite | Validar y registrar un favorito.     |
+
+### Domain @favorites/domain
+
+Scaffolding
+
+domain/
+├── src/
+│   ├── favorite/
+│   │   ├── favorite.ts
+│   │   ├── favorite.repository.ts
+│   │   ├── favorite.policy.ts
+│   │   └── favorite.error.ts
+│   └── index.ts
+└── package.json
+
+`favorite.ts`
+
+```typescript
+export class Favorite {
+  private constructor(
+    public readonly name: string,
+    public readonly accountNumber: string
+  ) {}
+
+  static create(name: string, accountNumber: string): Favorite {
+    name = name.trim();
+
+    if (!name) {
+      throw new FavoriteError('NAME_REQUIRED');
+    }
+
+    if (!/^\d{10,20}$/.test(accountNumber)) {
+      throw new FavoriteError('INVALID_ACCOUNT_NUMBER');
+    }
+
+    return new Favorite(name, accountNumber);
+  }
+}
+```
+
+`favorite.policy.ts`
+
+```typescript
+import { Favorite } from './favorite';
+
+export class FavoritePolicy {
+
+  static validateRegistration(
+    favorite: Favorite,
+    existing: readonly Favorite[]
+  ): void {
+
+    if (existing.length >= 10) {
+      throw new FavoriteError('FAVORITES_LIMIT_EXCEEDED');
+    }
+
+    const duplicated = existing.some(
+      item => item.accountNumber === favorite.accountNumber
+    );
+
+    if (duplicated) {
+      throw new FavoriteError('DUPLICATE_FAVORITE');
+    }
+  }
+}
+```
+
+`favorite.repository.ts`
+
+```typescript
+import type { Favorite } from './favorite';
+
+export interface FavoriteRepository {
+  findAll(): Promise<Favorite[]>;
+  save(favorite: Favorite): Promise<void>;
+}
+```
+
+`avorite.error.ts`
+
+```typescript
+export type FavoriteErrorCode =
+  | 'NAME_REQUIRED'
+  | 'INVALID_ACCOUNT_NUMBER'
+  | 'DUPLICATE_FAVORITE'
+  | 'FAVORITES_LIMIT_EXCEEDED';
+
+export class FavoriteError extends Error {
+  constructor(public readonly code: FavoriteErrorCode) {
+    super(code);
+    this.name = 'FavoriteError';
+  }
+}
+```
+
+`index.ts`
+
+```typescript
+export { Favorite } from './favorite/favorite';
+export { FavoritePolicy } from './favorite/favorite.policy';
+export type { FavoriteRepository } from './favorite/favorite.repository';
+```
+
+## Application @favorites/application
+
+application/
+├── src/
+│   ├── favorites/
+│   │   ├── use-cases/
+│   │   │   ├── get-favorites.use-case.ts
+│   │   │   └── register-favorite.use-case.ts
+│   │   └── models/
+│   │       ├── favorite-item.ts
+│   │       ├── register-favorite.input.ts
+│   │       └── register-favorite.result.ts
+│   └── index.ts
+└── package.json
+
+`register-favorite.input.ts`
+
+```typescript
+export interface RegisterFavoriteInput {
+  name: string;
+  accountNumber: string;
+}
+```
+
+`favorite-item.ts`
+
+```typescript
+export interface FavoriteItem {
+  name: string;
+  accountNumber: string;
+}
+```
+
+`register-favorite.result.ts`
+
+```typescript
+import type { FavoriteErrorCode } from '@favorites/domain';
+
+export type RegisterFavoriteErrorCode = FavoriteErrorCode;
+
+export type RegisterFavoriteResult =
+  | { success: true }
+  | { success: false; code: RegisterFavoriteErrorCode };
+```
+
+`get-favorites.use-case.ts`
+
+```typescript
+import type { FavoriteRepository } from '@favorites/domain';
+import type { FavoriteItem } from '../models/favorite-item';
+
+export class GetFavorites {
+
+  constructor(
+    private readonly repository: FavoriteRepository
+  ) {}
+
+  async execute(): Promise<FavoriteItem[]> {
+    const favorites = await this.repository.findAll();
+
+    return favorites.map(favorite => ({
+      name: favorite.name,
+      accountNumber: favorite.accountNumber
+    }));
+  }
+}
+```
+
+`register-favorite.use-case.ts`
+
+```typescript
+import {
+  Favorite,
+  FavoritePolicy
+} from '@favorites/domain';
+
+import type { FavoriteRepository } from '@favorites/domain';
+import type { RegisterFavoriteInput }
+  from '../models/register-favorite.input';
+
+export class RegisterFavorite {
+
+  constructor(
+    private readonly repository: FavoriteRepository
+  ) {}
+
+  async execute(
+    input: RegisterFavoriteInput
+  ): Promise<RegisterFavoriteResult> {
+
+    try {
+      const favorite = Favorite.create(
+        input.name,
+        input.accountNumber
+      );
+
+      const existing = await this.repository.findAll();
+
+      FavoritePolicy.validateRegistration(favorite, existing);
+
+      await this.repository.save(favorite);
+
+      return { success: true };
+
+    } catch (error) {
+      if (error instanceof FavoriteError) {
+        return {
+          success: false,
+          code: error.code
+        };
+      }
+
+      throw error;
+    }
+  }
+}
+```
+
+`index.ts`
+
+```typescript
+export { GetFavorites } from './favorites/use-cases/get-favorites.use-case';
+export { RegisterFavorite } from './favorites/use-cases/register-favorite.use-case';
+export type { FavoriteItem } from './favorites/models/favorite-item';
+export type { RegisterFavoriteInput } from './favorites/models/register-favorite.input';
+```
+
+### data @favorites/data
+
+data/
+├── src/
+│   ├── favorites/
+│   │   ├── repositories/
+│   │   │   └── remote-favorite.repository.ts
+│   │   ├── dtos/
+│   │   │   └── favorite.dto.ts
+│   │   └── mappers/
+│   │       └── favorite.mapper.ts
+│   └── index.ts
+└── package.json
+
+`favorite.dto.ts`
+
+```typescript
+export interface FavoriteDto {
+  alias: string;
+  account_number: string;
+}
+```
+
+`favorite.mapper.ts`
+
+```typescript
+import { Favorite } from '@favorites/domain';
+import type { FavoriteDto } from '../dtos/favorite.dto';
+
+export class FavoriteMapper {
+  static toDomain(dto: FavoriteDto): Favorite {
+    return Favorite.create(
+      dto.alias,
+      dto.account_number
+    );
+  }
+
+  static toDto(favorite: Favorite): FavoriteDto {
+    return {
+      alias: favorite.name,
+      account_number: favorite.accountNumber
+    };
+  }
+}
+```
+
+`remote-favorite.repository.ts`
+
+```typescript
+import type {
+  Favorite,
+  FavoriteRepository
+} from '@favorites/domain';
+import type { HttpClient } from '@networking/core';
+import type { FavoriteDto } from '../dtos/favorite.dto';
+import { FavoriteMapper } from '../mappers/favorite.mapper';
+
+export class RemoteFavoriteRepository implements FavoriteRepository {
+  constructor(
+    private readonly http: HttpClient
+  ) {}
+
+  async findAll(): Promise<Favorite[]> {
+    const response = await this.http.get<FavoriteDto[]>(
+      '/favorites'
+    );
+
+    return response.map(FavoriteMapper.toDomain);
+  }
+
+  async save(favorite: Favorite): Promise<void> {
+    await this.http.post<void>(
+      '/favorites',
+      FavoriteMapper.toDto(favorite)
+    );
+  }
+}
+```
+
+### Factory
+
+packages/
+└── factory/
+    ├── src/
+    │   ├── create-favorite-use-cases.ts
+    │   └── index.ts
+    ├── package.json
+    └── tsconfig.json
+
+`create-favorite-use-cases.ts`
+
+```typescript
+import {
+  GetFavorites,
+  RegisterFavorite
+} from '@favorites/application';
+import type { HttpClient } from '@networking/core';
+import { RemoteFavoriteRepository } from '@favorites/data';
+
+export function createUseCases(httpClient: HttpClient) {
+  const repository = new RemoteFavoriteRepository(httpClient);
+
+  return {
+    getFavorites: new GetFavorites(repository),
+    registerFavorite: new RegisterFavorite(repository)
+  };
+}
+```
+
+`index.ts`
+
+```typescript
+export { createFavorites } from './create-favorite-use-cases';
+```
+
+### Presentation
+
+microfrontends/
+└── web/
+    └── src/
+        ├── bootstrap/
+        │   ├── networking.ts
+        │   ├── favorites.providers.ts
+        │   └── index.ts
+        ├── navigation/
+        └── features/
+            └── favorites/
+                ├── mappers/
+                │   └── favorite-error.mapper.ts
+                └── views/
+                    ├── favorites.component.ts
+                    └── favorites.component.html
+
+`bootstrap/networking.ts`
+
+```typescript
+import { inject } from '@angular/core';
+import { HttpClient as AngularHttpClient } from '@angular/common/http';
+import {
+  createHttpClient,
+  withEngine,
+  withBaseUrl,
+  withTimeout
+} from '@networking/core';
+import { AngularEngine } from '@networking/angular';
+
+export function createFavoritesHttpClient() {
+  return createHttpClient(
+    withEngine(new AngularEngine(inject(AngularHttpClient))),
+    withBaseUrl('https://api.example.com'),
+    withTimeout(10000)
+  );
+}
+```
+
+`bootstrap/favorites.providers.ts`
+
+```typescript
+import { InjectionToken } from '@angular/core';
+import { createUseCases } from '@favorites/factory';
+import { createFavoritesHttpClient } from './networking';
+
+export const FAVORITES_USE_CASES =
+  new InjectionToken<ReturnType<typeof createUseCases>>(
+    'FAVORITES_USE_CASES'
+  );
+
+export function provideFavorites() {
+  return {
+    provide: FAVORITES_USE_CASES,
+    useFactory: () => {
+      const httpClient = createFavoritesHttpClient();
+
+      return createUseCases(httpClient);
+    }
+  };
+}
+```
+
+registramos el provider en el inyector correspondiente al microfrontend
+
+```typescript
+providers: [
+  provideFavorites()
+]
+```
+
+`favorite-error.mapper.ts`
+
+```typescript
+import type {
+  RegisterFavoriteErrorCode
+} from '@favorites/application';
+
+export const favoriteErrorMessages: Record<
+  RegisterFavoriteErrorCode,
+  string
+> = {
+  NAME_REQUIRED: 'Ingresa el nombre del favorito.',
+  INVALID_ACCOUNT_NUMBER: 'El número de cuenta no es válido.',
+  DUPLICATE_FAVORITE: 'Esta cuenta ya está registrada.',
+  FAVORITES_LIMIT_EXCEEDED: 'Puedes registrar hasta 10 favoritos.'
+};
+```
+
+`favorites.component.ts`
+
+```typescript
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+
+import type { FavoriteItem } from '@favorites/application';
+
+import { FAVORITES_USE_CASES }
+  from '../../../bootstrap/favorites.providers';
+
+@Component({
+  selector: 'app-favorites',
+  standalone: true,
+  imports: [FormsModule],
+  templateUrl: './favorites.component.html'
+})
+export class FavoritesComponent implements OnInit {
+
+  private readonly useCases = inject(FAVORITES_USE_CASES);
+
+  readonly favorites = signal<FavoriteItem[]>([]);
+  readonly loading = signal(false);
+  readonly saving = signal(false);
+  readonly error = signal<string | null>(null);
+
+  name = '';
+  accountNumber = '';
+
+  ngOnInit(): void {
+    void this.loadFavorites();
+  }
+
+  async loadFavorites(): Promise<void> {
+    this.loading.set(true);
+    this.error.set(null);
+
+    try {
+      const favorites = await this.useCases.getFavorites.execute();
+
+      this.favorites.set(favorites);
+    } catch {
+      this.error.set('No se pudieron consultar los favoritos.');
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  async registerFavorite(): Promise<void> {
+    if (this.saving()) return;
+
+    this.saving.set(true);
+    this.error.set(null);
+
+    try {
+      const result = await this.useCases.registerFavorite.execute({
+        name: this.name,
+        accountNumber: this.accountNumber
+      });
+
+      if (!result.success) {
+        this.error.set(favoriteErrorMessages[result.code]);
+        return;
+      }
+
+      this.name = '';
+      this.accountNumber = '';
+
+      await this.loadFavorites();
+
+    } catch {
+      this.error.set('No se pudo registrar el favorito.');
+    } finally {
+      this.saving.set(false);
+    }
+  }
+}
+```
+
+`favorites.component.html`
+
+```html
+<section>
+  <h1>Mis favoritos</h1>
+
+  <form (ngSubmit)="registerFavorite()">
+
+    <label for="name">Nombre</label>
+    <input
+      id="name"
+      name="name"
+      [(ngModel)]="name"
+      placeholder="Nombre del favorito"
+    />
+
+    <label for="accountNumber">Número de cuenta</label>
+    <input
+      id="accountNumber"
+      name="accountNumber"
+      [(ngModel)]="accountNumber"
+      placeholder="Número de cuenta"
+    />
+
+    <button type="submit" [disabled]="saving() || loading()">
+      {{ saving() ? 'Registrando...' : 'Registrar favorito' }}
+    </button>
+
+  </form>
+
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+
+  <h2>Favoritos registrados</h2>
+
+  @if (loading()) {
+    <p>Cargando favoritos...</p>
+  } @else {
+    <ul>
+      @for (favorite of favorites(); track favorite.accountNumber) {
+        <li>
+          <strong>{{ favorite.name }}</strong>
+          <span>**** {{ favorite.accountNumber.slice(-4) }}</span>
+        </li>
+      } @empty {
+        <li>No tienes favoritos registrados.</li>
+      }
+    </ul>
+  }
+</section>
 ```

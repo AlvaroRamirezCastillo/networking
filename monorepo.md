@@ -50,7 +50,7 @@ Fuera del monorepo
 
 Establecer una estructura de directorios que represente explícitamente la capacidad de negocio, separe la presentación de las capas compartidas y sea independiente de las tecnologías utilizadas.
 
-```code
+```text
 [business-capability]/
 ├── microfrontends/
 │   ├── web/ # Paquete
@@ -89,7 +89,7 @@ Cada paquete tendrá su propio package.json, identidad, dependencias y responsab
 
 Los microfrontends son responsables exclusivamente de la presentación. Su estructura interna se organiza por funcionalidades (Feature-based Architecture), independientemente de la tecnología utilizada.
 
-```code
+```text
 microfrontends/
 └── web/
     ├── .../
@@ -156,7 +156,7 @@ Establecer una nomenclatura consistente y semántica que permita identificar la 
 
 ### Anatomía del nombre
 
-```code
+```text
 @[capacidad de negocio]\[domain(responsabilidad)]
 ```
 
@@ -190,6 +190,7 @@ El paquete @accounts/domain representa el núcleo del negocio.
 
 ### Estructura
 
+```text
 packages/
 └── domain/
     ├── src/
@@ -198,6 +199,7 @@ packages/
     ├── package.json
     ├── tsconfig.json
     └── README.md
+```
 
 Cada concepto podrá contener sus propias entidades, Value Objects, contratos, reglas y errores, según sus necesidades.
 
@@ -209,6 +211,7 @@ El paquete @accounts/application constituye el principal punto de consumo funcio
 
 ### Estructura
 
+```text
 packages/
 └── application/
     ├── src/
@@ -218,6 +221,7 @@ packages/
     ├── package.json
     ├── tsconfig.json
     └── README.md
+```
 
 Cada funcionalidad podrá contener sus propios contratos, modelos de entrada y salida y componentes de orquestación, según sus necesidades.
 
@@ -229,6 +233,7 @@ El paquete @accounts/data proporciona las implementaciones concretas necesarias 
 
 ### Estructura
 
+```text
 packages/
 └── data/
     ├── src/
@@ -241,6 +246,7 @@ packages/
     ├── package.json
     ├── tsconfig.json
     └── README.md
+```
 
 La capa de datos consumirá la biblioteca transversal de Networking, sin implementar nuevamente sus mecanismos de comunicación.
 
@@ -252,6 +258,7 @@ Cada microfrontend constituye una implementación de presentación específica p
 
 ### Estructura
 
+```text
 microfrontends/
 ├── web/
 │   ├── src/
@@ -261,6 +268,7 @@ microfrontends/
     ├── src/
     ├── package.json
     └── tsconfig.json
+```
 
 Los microfrontends consumirán los casos de uso de Application y obtendrán sus instancias a través de Factory. Los microfrontends no tendrán dependencias entre sí.
 
@@ -575,6 +583,7 @@ Casos de uso
 
 Scaffolding
 
+```text
 domain/
 ├── src/
 │   ├── favorite/
@@ -584,6 +593,7 @@ domain/
 │   │   └── favorite.error.ts
 │   └── index.ts
 └── package.json
+```
 
 `favorite.ts`
 
@@ -675,6 +685,7 @@ export type { FavoriteRepository } from './favorite/favorite.repository';
 
 ## Application @favorites/application
 
+```text
 application/
 ├── src/
 │   ├── favorites/
@@ -687,6 +698,7 @@ application/
 │   │       └── register-favorite.result.ts
 │   └── index.ts
 └── package.json
+```
 
 `register-favorite.input.ts`
 
@@ -802,6 +814,7 @@ export type { RegisterFavoriteInput } from './favorites/models/register-favorite
 
 ### data @favorites/data
 
+```text
 data/
 ├── src/
 │   ├── favorites/
@@ -813,6 +826,7 @@ data/
 │   │       └── favorite.mapper.ts
 │   └── index.ts
 └── package.json
+```
 
 `favorite.dto.ts`
 
@@ -881,6 +895,7 @@ export class RemoteFavoriteRepository implements FavoriteRepository {
 
 ### Factory
 
+```text
 packages/
 └── factory/
     ├── src/
@@ -888,6 +903,7 @@ packages/
     │   └── index.ts
     ├── package.json
     └── tsconfig.json
+```
 
 `create-favorite-use-cases.ts`
 
@@ -917,6 +933,7 @@ export { createFavorites } from './create-favorite-use-cases';
 
 ### Presentation
 
+```text
 microfrontends/
 └── web/
     └── src/
@@ -932,6 +949,7 @@ microfrontends/
                 └── views/
                     ├── favorites.component.ts
                     └── favorites.component.html
+```
 
 `bootstrap/networking.ts`
 
